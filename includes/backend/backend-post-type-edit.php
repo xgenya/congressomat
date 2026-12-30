@@ -8,6 +8,15 @@ defined( 'ABSPATH' ) or exit;
 
 
 
+const EDITOR_POST_TYPES = [
+    'speaker',
+    'partner',
+    'session',
+    'exhibition_space'
+];
+
+
+
 /**
  * Hides the publishing actions.
  *
@@ -20,14 +29,7 @@ defined( 'ABSPATH' ) or exit;
 function hide_publishing_actions() {
     global $post;
 
-    $post_types = [
-         'speaker',
-         'partner',
-         'session',
-         'exhibition_space'
-    ];
-
-    if ( in_array( $post->post_type, $post_types ) ) {
+    if ( in_array( $post->post_type, EDITOR_POST_TYPES, true ) ) {
         echo '
             <style type="text/css">
             #edit-slug-box, #minor-publishing-actions { display:none; }
@@ -42,6 +44,34 @@ add_action( 'admin_head-post-new.php', __NAMESPACE__ . '\hide_publishing_actions
 
 
 /**
+ * Use the localized update and publish notices without a link to the post.
+ *
+ * @see     https://developer.wordpress.org/reference/hooks/post_updated_messages/
+ *
+ * @param   array $messages
+ *
+ * @return  array
+ */
+function remove_view_link_from_notices( $messages ) {
+    $post_type = get_post_type();
+
+    if ( in_array( $post_type, EDITOR_POST_TYPES, true ) ) {
+        $labels = get_post_type_object( $post_type )->labels;
+
+        // WordPress only falls back to the default notices if the entire type is absent.
+        $messages[ $post_type ]    = $messages[ $post_type ] ?? $messages['post'];
+        $messages[ $post_type ][1] = $labels->item_updated;
+        $messages[ $post_type ][6] = $labels->item_published;
+    }
+
+    return $messages;
+}
+
+add_filter( 'post_updated_messages', __NAMESPACE__ . '\remove_view_link_from_notices' );
+
+
+
+/**
  * Removes unused metabox from edit screens.
  *
  * @since   3.0.0
@@ -51,17 +81,10 @@ add_action( 'admin_head-post-new.php', __NAMESPACE__ . '\hide_publishing_actions
  * @return  void
  */
 function remove_unused_meta_boxes() {
-    $post_types = [
-        'exhibition_space',
-        'partner',
-        'session',
-        'speaker'
-    ];
-
-    remove_meta_box( 'slugdiv', $post_types, 'normal' );
-    remove_meta_box( 'tagsdiv-event', $post_types, 'normal' );
-    remove_meta_box( 'tagsdiv-location', $post_types, 'normal' );
-    remove_meta_box( 'tagsdiv-exhibition_package', $post_types, 'normal' );
+    remove_meta_box( 'slugdiv', EDITOR_POST_TYPES, 'normal' );
+    remove_meta_box( 'tagsdiv-event', EDITOR_POST_TYPES, 'normal' );
+    remove_meta_box( 'tagsdiv-location', EDITOR_POST_TYPES, 'normal' );
+    remove_meta_box( 'tagsdiv-exhibition_package', EDITOR_POST_TYPES, 'normal' );
 }
 
 add_action( 'admin_menu', __NAMESPACE__ . '\remove_unused_meta_boxes' );
